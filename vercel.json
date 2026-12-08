@@ -5,9 +5,17 @@
   "installCommand": "npm install",
   "regions": ["iad1"],
   "functions": {
-    "src/app/api/**/*.ts": {
+    "src/app/api/cv/generate/route.ts": {
       "maxDuration": 60,
       "memory": 1024
+    },
+    "src/app/api/cv/extract/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/cv/create/route.ts": {
+      "maxDuration": 60,
+      "memory": 512
     }
   }
 }

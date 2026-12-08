@@ -12,6 +12,7 @@ import {
   BorderStyle,
 } from "docx";
 
+export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // PDF
     const pdfBuffer = await generatePDF(cv);
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
@@ -97,25 +99,48 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** Server-side PDF using Puppeteer + @sparticuz/chromium (works on Vercel) */
+/**
+ * Server-side PDF via @sparticuz/chromium + puppeteer-core.
+ * Configured for Vercel serverless (avoids libnss3 / missing shared lib issues).
+ */
 async function generatePDF(cv: CVData): Promise<Buffer> {
   const html = renderCVHTML(cv);
 
-  const chromium = await import("@sparticuz/chromium");
+  const chromiumMod = await import("@sparticuz/chromium");
+  const chromium = chromiumMod.default || chromiumMod;
   const puppeteer = await import("puppeteer-core");
 
-  const executablePath = await chromium.default.executablePath();
+  // Disable GPU / graphics to avoid missing shared library errors on Vercel
+  if (typeof chromium.setGraphicsMode === "function") {
+    chromium.setGraphicsMode(false);
+  }
+
+  const executablePath = await chromium.executablePath();
 
   const browser = await puppeteer.default.launch({
-    args: chromium.default.args,
-    defaultViewport: { width: 794, height: 1123 },
+    args: chromium.args,
+    defaultViewport: chromium.defaultViewport || {
+      width: 794,
+      height: 1123,
+      deviceScaleFactor: 1,
+    },
     executablePath,
-    headless: true,
+    // Use chromium.headless (often "shell") — required on Vercel to avoid libnss3 / shared-lib failures
+    headless: chromium.headless ?? true,
+    ignoreHTTPSErrors: true,
   });
+
 
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0", timeout: 30000 });
+    // Prefer load over networkidle0 so we don't hang on data: images / fonts
+    await page.setContent(html, {
+      waitUntil: "load",
+      timeout: 25000,
+    });
+    // Small settle time for layout / base64 images
+    await new Promise((r) => setTimeout(r, 400));
+
     const pdf = await page.pdf({
       format: "A4",
       printBackground: true,
@@ -124,11 +149,11 @@ async function generatePDF(cv: CVData): Promise<Buffer> {
     });
     return Buffer.from(pdf);
   } finally {
-    await browser.close();
+    await browser.close().catch(() => undefined);
   }
 }
 
-/** Professional Word document matching the template structure */
+/** Professional Word document */
 async function generateDOCX(cv: CVData): Promise<Buffer> {
   const children: Paragraph[] = [];
 
@@ -142,7 +167,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
           bold: true,
           size: 36,
           font: "Calibri",
-          color: "323B4C",
+          color: "1A2744",
         }),
       ],
     })
@@ -156,9 +181,9 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
         new TextRun({
           text: (cv.title || "SOFTWARE ENGINEER").toUpperCase(),
           bold: true,
-          size: 24,
+          size: 22,
           font: "Calibri",
-          color: "486581",
+          color: "4A5568",
         }),
       ],
     })
@@ -175,7 +200,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
             text: contactParts.join("  ·  "),
             size: 18,
             font: "Calibri",
-            color: "627D98",
+            color: "4A5568",
           }),
         ],
       })
@@ -186,7 +211,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     new Paragraph({
       spacing: { before: 240, after: 120 },
       border: {
-        bottom: { style: BorderStyle.SINGLE, size: 12, color: "323B4C" },
+        bottom: { style: BorderStyle.SINGLE, size: 12, color: "1A2744" },
       },
       children: [
         new TextRun({
@@ -194,7 +219,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
           bold: true,
           size: 22,
           font: "Calibri",
-          color: "323B4C",
+          color: "1A2744",
         }),
       ],
     });
@@ -209,7 +234,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
             text: cv.profile_text,
             size: 20,
             font: "Calibri",
-            color: "323B4C",
+            color: "2D3748",
           }),
         ],
       })
@@ -226,7 +251,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
             text: cv.skills.join("  •  "),
             size: 20,
             font: "Calibri",
-            color: "323B4C",
+            color: "2D3748",
           }),
         ],
       })
@@ -240,12 +265,10 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
         spacing: { after: 120 },
         children: [
           new TextRun({
-            text: cv.languages
-              .map((l) => `${l.name} (${l.level})`)
-              .join("  •  "),
+            text: cv.languages.map((l) => `${l.name} (${l.level})`).join("  •  "),
             size: 20,
             font: "Calibri",
-            color: "323B4C",
+            color: "2D3748",
           }),
         ],
       })
@@ -264,13 +287,13 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 22,
               font: "Calibri",
-              color: "323B4C",
+              color: "1A2744",
             }),
             new TextRun({
               text: w.year ? `    ${w.year}` : "",
               size: 18,
               font: "Calibri",
-              color: "627D98",
+              color: "4A5568",
             }),
           ],
         })
@@ -285,7 +308,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
                 italics: true,
                 size: 20,
                 font: "Calibri",
-                color: "323B4C",
+                color: "2D3748",
               }),
             ],
           })
@@ -302,7 +325,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
                 text: `•  ${b}`,
                 size: 19,
                 font: "Calibri",
-                color: "323B4C",
+                color: "2D3748",
               }),
             ],
           })
@@ -323,7 +346,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 20,
               font: "Calibri",
-              color: "323B4C",
+              color: "1A2744",
             }),
           ],
         })
@@ -336,7 +359,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               text: e.institution,
               size: 19,
               font: "Calibri",
-              color: "323B4C",
+              color: "2D3748",
             }),
           ],
         })
@@ -350,7 +373,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
                 text: e.years,
                 size: 17,
                 font: "Calibri",
-                color: "627D98",
+                color: "4A5568",
               }),
             ],
           })
@@ -371,7 +394,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 20,
               font: "Calibri",
-              color: "323B4C",
+              color: "1A2744",
             }),
           ],
         })
@@ -386,7 +409,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
                 text: refLine,
                 size: 18,
                 font: "Calibri",
-                color: "323B4C",
+                color: "2D3748",
               }),
             ],
           })
@@ -406,7 +429,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
             italics: true,
             size: 18,
             font: "Calibri",
-            color: "323B4C",
+            color: "2D3748",
           }),
         ],
       })
@@ -418,12 +441,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
       {
         properties: {
           page: {
-            margin: {
-              top: 720,
-              right: 720,
-              bottom: 720,
-              left: 720,
-            },
+            margin: { top: 720, right: 720, bottom: 720, left: 720 },
           },
         },
         children,

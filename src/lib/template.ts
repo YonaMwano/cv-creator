@@ -1,34 +1,43 @@
 import type { CVData } from "@/types/cv";
 
 /**
- * Exact professional CV HTML template matching the uploaded Saumu Haji Ngoma style.
- * Left sidebar (dark) + right main content. Server-side only — used for PDF generation.
+ * Exact professional CV HTML template matching the uploaded Saumu Haji Ngoma PDF.
+ * Design: dark header banner, circular photo, left column (Contact/Skills/Languages/Reference),
+ * right column (Profile/Work/Education/Declaration) with accent timeline.
+ * Used for server-side PDF generation only.
  */
 export function renderCVHTML(data: CVData): string {
   const skillsHtml = (data.skills || [])
-    .map((s) => `<li style="margin-bottom:8px;font-size:13px;color:#323b4c;">${escapeHtml(s)}</li>`)
+    .map(
+      (s) =>
+        `<li style="margin:0 0 7px 0;padding:0;font-size:12px;line-height:1.4;color:#2d3748;">${escapeHtml(s)}</li>`
+    )
     .join("");
 
   const languagesHtml = (data.languages || [])
     .map(
       (l) =>
-        `<li style="margin-bottom:6px;font-size:13px;color:#323b4c;">${escapeHtml(l.name)} (${escapeHtml(l.level)})</li>`
+        `<li style="margin:0 0 6px 0;padding:0;font-size:12px;line-height:1.4;color:#2d3748;">${escapeHtml(l.name)} (${escapeHtml(l.level)})</li>`
     )
     .join("");
 
   const workHtml = (data.work_experience || [])
     .map((w) => {
       const bullets = (w.bullets || [])
-        .map((b) => `<li style="margin-bottom:4px;font-size:13px;color:#323b4c;">${escapeHtml(b)}</li>`)
+        .filter((b) => b && b.trim())
+        .map(
+          (b) =>
+            `<li style="margin:0 0 3px 0;font-size:12.5px;line-height:1.45;color:#2d3748;">${escapeHtml(b)}</li>`
+        )
         .join("");
       return `
-        <div style="margin-bottom:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;">
-            <h4 style="margin:0;font-size:15px;font-weight:700;color:#323b4c;">${escapeHtml(w.company)}</h4>
-            <span style="font-size:13px;color:#323b4c;">${escapeHtml(w.year)}</span>
+        <div style="margin-bottom:16px;position:relative;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+            <div style="font-size:14px;font-weight:700;color:#1a2744;">${escapeHtml(w.company)}</div>
+            <div style="font-size:12px;color:#4a5568;white-space:nowrap;font-weight:600;">${escapeHtml(w.year)}</div>
           </div>
-          <p style="margin:4px 0 8px;font-size:14px;color:#323b4c;">${escapeHtml(w.role)}</p>
-          <ul style="margin:0;padding-left:18px;">${bullets}</ul>
+          <div style="font-size:12.5px;color:#2d3748;margin:2px 0 6px 0;font-style:italic;">${escapeHtml(w.role)}</div>
+          <ul style="margin:0;padding-left:16px;">${bullets}</ul>
         </div>`;
     })
     .join("");
@@ -37,9 +46,11 @@ export function renderCVHTML(data: CVData): string {
     .map(
       (e) => `
         <div style="margin-bottom:14px;">
-          <h4 style="margin:0;font-size:14px;font-weight:700;color:#323b4c;">${escapeHtml(e.degree)}</h4>
-          <p style="margin:4px 0 0;font-size:13px;color:#323b4c;">${escapeHtml(e.institution)}</p>
-          <p style="margin:2px 0 0;font-size:12px;color:#627d98;">${escapeHtml(e.years)}</p>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+            <div style="font-size:13.5px;font-weight:700;color:#1a2744;">${escapeHtml(e.degree)}</div>
+            <div style="font-size:12px;color:#4a5568;white-space:nowrap;font-weight:600;">${escapeHtml(e.years)}</div>
+          </div>
+          <div style="font-size:12.5px;color:#2d3748;margin-top:2px;">${escapeHtml(e.institution)}</div>
         </div>`
     )
     .join("");
@@ -51,144 +62,219 @@ export function renderCVHTML(data: CVData): string {
           .map(
             (r) => `
             <div style="margin-bottom:12px;">
-              <h4 style="margin:0;font-size:14px;font-weight:700;color:#323b4c;">${escapeHtml(r.name)}</h4>
-              <p style="margin:2px 0;font-size:13px;color:#323b4c;">${escapeHtml(r.title)}</p>
-              <p style="margin:2px 0;font-size:12px;color:#323b4c;">Phone: ${escapeHtml(r.phone)}</p>
-              <p style="margin:2px 0;font-size:12px;color:#323b4c;">Email: ${escapeHtml(r.email)}</p>
+              <div style="font-size:13px;font-weight:700;color:#1a2744;">${escapeHtml(r.name)}</div>
+              <div style="font-size:11.5px;color:#2d3748;margin-top:2px;">${escapeHtml(r.title)}</div>
+              ${r.phone ? `<div style="font-size:11px;color:#4a5568;margin-top:2px;">Phone: ${escapeHtml(r.phone)}</div>` : ""}
+              ${r.email ? `<div style="font-size:11px;color:#4a5568;margin-top:1px;">Email: ${escapeHtml(r.email)}</div>` : ""}
             </div>`
           )
           .join("")
-      : `<p style="font-size:13px;color:#323b4c;">Available upon request</p>`;
+      : `<div style="font-size:12px;color:#4a5568;">Available upon request</div>`;
 
   const photoBlock = data.photo_url
-    ? `<img src="${data.photo_url}" alt="Photo" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:16px;" />`
-    : "";
+    ? `<img src="${data.photo_url}" alt="Photo" width="118" height="118" style="width:118px;height:118px;border-radius:50%;object-fit:cover;border:4px solid #ffffff;display:block;background:#e2e8f0;" />`
+    : `<div style="width:118px;height:118px;border-radius:50%;background:#cbd5e0;border:4px solid #ffffff;"></div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(data.full_name)} – CV</title>
+<title>${escapeHtml(data.full_name || "CV")}</title>
 <style>
   @page { size: A4; margin: 0; }
-  * { box-sizing: border-box; }
-  body {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 210mm;
+    height: 297mm;
     margin: 0;
     padding: 0;
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    color: #323b4c;
-    background: #fff;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    color: #2d3748;
+    background: #ffffff;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
   .page {
     width: 210mm;
     min-height: 297mm;
-    display: flex;
+    position: relative;
     background: #fff;
+    overflow: hidden;
   }
-  .sidebar {
-    width: 72mm;
-    background: #323b4c;
-    color: #fdfdfd;
-    padding: 28px 18px;
-    flex-shrink: 0;
+  /* Dark header banner */
+  .header {
+    background: #1a2744;
+    height: 92px;
+    width: 100%;
+    position: relative;
   }
-  .main {
-    flex: 1;
-    padding: 28px 24px 28px 22px;
+  .header-text {
+    position: absolute;
+    left: 160px;
+    top: 22px;
+    right: 28px;
   }
-  .sidebar h2 {
-    font-size: 13px;
-    letter-spacing: 1.2px;
-    margin: 22px 0 10px;
-    font-weight: 700;
-    color: #fdfdfd;
-    border-bottom: 1px solid rgba(255,255,255,0.25);
-    padding-bottom: 4px;
-  }
-  .sidebar p, .sidebar li {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: #e8ecf0;
-    margin: 0 0 6px;
-  }
-  .sidebar ul { list-style: none; padding: 0; margin: 0; }
-  .name {
+  .header-name {
     font-size: 26px;
     font-weight: 700;
-    color: #323b4c;
-    margin: 0 0 4px;
-    letter-spacing: 0.5px;
+    color: #ffffff;
+    letter-spacing: 1.2px;
+    line-height: 1.15;
+    text-transform: uppercase;
   }
-  .job-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: #486581;
-    margin: 0 0 18px;
-    letter-spacing: 1px;
-  }
-  .section-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #323b4c;
-    margin: 20px 0 10px;
-    letter-spacing: 0.8px;
-    border-bottom: 2px solid #323b4c;
-    padding-bottom: 3px;
-  }
-  .profile {
+  .header-title {
     font-size: 13px;
-    line-height: 1.55;
-    color: #323b4c;
-    margin: 0 0 8px;
+    font-weight: 500;
+    color: #a0aec0;
+    letter-spacing: 2px;
+    margin-top: 6px;
+    text-transform: uppercase;
   }
-  .declaration {
+  /* Circular photo overlapping header */
+  .photo-wrap {
+    position: absolute;
+    left: 22px;
+    top: 28px;
+    z-index: 5;
+    width: 118px;
+    height: 118px;
+  }
+  /* Body two-column */
+  .body {
+    display: flex;
+    width: 100%;
+    min-height: calc(297mm - 92px);
+  }
+  .left {
+    width: 68mm;
+    padding: 62px 18px 24px 22px;
+    background: #ffffff;
+    border-right: 1px solid #e2e8f0;
+  }
+  .right {
+    flex: 1;
+    padding: 22px 26px 24px 24px;
+    background: #ffffff;
+  }
+  .left-section {
+    margin-bottom: 20px;
+  }
+  .left-heading {
     font-size: 12px;
+    font-weight: 700;
+    color: #1a2744;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #1a2744;
+  }
+  .contact-item {
+    font-size: 11.5px;
+    color: #2d3748;
+    margin-bottom: 6px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .contact-label {
+    display: inline-block;
+    width: 14px;
+    color: #1a2744;
+    font-weight: 600;
+  }
+  ul.plain {
+    list-style: disc;
+    padding-left: 14px;
+    margin: 0;
+  }
+  .right-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a2744;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin: 0 0 10px 0;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #1a2744;
+  }
+  .profile-text {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #2d3748;
+    margin-bottom: 18px;
+    text-align: justify;
+  }
+  .declaration-text {
+    font-size: 11.5px;
     line-height: 1.5;
-    color: #323b4c;
-    margin-top: 16px;
+    color: #2d3748;
     font-style: italic;
+  }
+  .section-block {
+    margin-bottom: 18px;
   }
 </style>
 </head>
 <body>
   <div class="page">
-    <!-- LEFT SIDEBAR -->
-    <div class="sidebar">
-      ${photoBlock}
-      <h2>CONTACT</h2>
-      <p>${escapeHtml(data.phone || "")}</p>
-      <p style="word-break:break-all;">${escapeHtml(data.email || "")}</p>
-      <p>${escapeHtml(data.address || "")}</p>
-
-      <h2>SKILLS</h2>
-      <ul>${skillsHtml || "<li>—</li>"}</ul>
-
-      <h2>LANGUAGES</h2>
-      <ul>${languagesHtml || "<li>—</li>"}</ul>
-
-      <h2>REFERENCE</h2>
-      ${refHtml}
+    <div class="header">
+      <div class="header-text">
+        <div class="header-name">${escapeHtml(data.full_name || "YOUR NAME")}</div>
+        <div class="header-title">${escapeHtml(data.title || "SOFTWARE ENGINEER")}</div>
+      </div>
     </div>
 
-    <!-- RIGHT MAIN -->
-    <div class="main">
-      <h1 class="name">${escapeHtml(data.full_name || "YOUR NAME")}</h1>
-      <p class="job-title">${escapeHtml(data.title || "SOFTWARE ENGINEER")}</p>
+    <div class="photo-wrap">${photoBlock}</div>
 
-      <h2 class="section-title">PROFILE</h2>
-      <p class="profile">${escapeHtml(data.profile_text || "")}</p>
+    <div class="body">
+      <!-- LEFT COLUMN -->
+      <div class="left">
+        <div class="left-section">
+          <div class="left-heading">Contact</div>
+          ${data.phone ? `<div class="contact-item"><span class="contact-label">☎</span> ${escapeHtml(data.phone)}</div>` : ""}
+          ${data.email ? `<div class="contact-item"><span class="contact-label">✉</span> ${escapeHtml(data.email)}</div>` : ""}
+          ${data.address ? `<div class="contact-item"><span class="contact-label">📍</span> ${escapeHtml(data.address)}</div>` : ""}
+        </div>
 
-      <h2 class="section-title">WORK EXPERIENCE</h2>
-      ${workHtml || "<p style='font-size:13px;'>No experience listed</p>"}
+        <div class="left-section">
+          <div class="left-heading">Skills</div>
+          <ul class="plain">${skillsHtml || "<li>—</li>"}</ul>
+        </div>
 
-      <h2 class="section-title">EDUCATION</h2>
-      ${educationHtml || "<p style='font-size:13px;'>No education listed</p>"}
+        <div class="left-section">
+          <div class="left-heading">Languages</div>
+          <ul class="plain">${languagesHtml || "<li>—</li>"}</ul>
+        </div>
 
-      <h2 class="section-title">DECLARATION</h2>
-      <p class="declaration">${escapeHtml(data.declaration || "")}</p>
+        <div class="left-section">
+          <div class="left-heading">Reference</div>
+          ${refHtml}
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="right">
+        <div class="section-block">
+          <div class="right-heading">Profile</div>
+          <p class="profile-text">${escapeHtml(data.profile_text || "")}</p>
+        </div>
+
+        <div class="section-block">
+          <div class="right-heading">Work Experience</div>
+          ${workHtml || '<p style="font-size:12px;color:#718096;">No experience listed</p>'}
+        </div>
+
+        <div class="section-block">
+          <div class="right-heading">Education</div>
+          ${educationHtml || '<p style="font-size:12px;color:#718096;">No education listed</p>'}
+        </div>
+
+        <div class="section-block">
+          <div class="right-heading">Declaration</div>
+          <p class="declaration-text">${escapeHtml(data.declaration || "")}</p>
+        </div>
+      </div>
     </div>
   </div>
 </body>

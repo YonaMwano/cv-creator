@@ -1,6 +1,6 @@
 {
   "name": "ai-cv-creator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -19,8 +19,8 @@
     "pdf-parse": "^1.1.1",
     "mammoth": "^1.8.0",
     "docx": "^9.1.0",
-    "puppeteer-core": "^23.11.0",
-    "@sparticuz/chromium": "^131.0.0",
+    "puppeteer-core": "23.6.0",
+    "@sparticuz/chromium": "131.0.1",
     "uuid": "^11.0.3",
     "zod": "^3.24.1",
     "lucide-react": "^0.468.0",
