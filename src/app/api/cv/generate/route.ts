@@ -106,8 +106,10 @@ export async function GET(req: NextRequest) {
  * No browser / Chromium — avoids libnss3 and all shared-library issues on Vercel.
  */
 async function generatePDF(cv: CVData): Promise<Buffer> {
-  const element = React.createElement(CVDocument, { data: cv });
-  const buffer = await renderToBuffer(element as React.ReactElement);
+  // Cast needed: @react-pdf/renderer types expect DocumentProps specifically
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const element = React.createElement(CVDocument, { data: cv }) as any;
+  const buffer = await renderToBuffer(element);
   return Buffer.from(buffer);
 }
 
