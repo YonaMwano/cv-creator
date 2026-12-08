@@ -8,14 +8,8 @@ import {
   Packer,
   Paragraph,
   TextRun,
-  HeadingLevel,
   AlignmentType,
   BorderStyle,
-  Table,
-  TableRow,
-  TableCell,
-  WidthType,
-  ImageRun,
 } from "docx";
 
 export const maxDuration = 60;
@@ -65,7 +59,8 @@ export async function GET(req: NextRequest) {
     }
 
     const cv = mapRow(result.rows[0]);
-    const safeName = (cv.full_name || "CV").replace(/[^a-zA-Z0-9_\- ]/g, "").trim() || "CV";
+    const safeName =
+      (cv.full_name || "CV").replace(/[^a-zA-Z0-9_\- ]/g, "").trim() || "CV";
 
     if (format === "docx" || format === "word") {
       const buffer = await generateDOCX(cv);
@@ -80,7 +75,6 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Default: PDF
     const pdfBuffer = await generatePDF(cv);
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
@@ -107,7 +101,6 @@ export async function GET(req: NextRequest) {
 async function generatePDF(cv: CVData): Promise<Buffer> {
   const html = renderCVHTML(cv);
 
-  // Dynamic imports for serverless
   const chromium = await import("@sparticuz/chromium");
   const puppeteer = await import("puppeteer-core");
 
@@ -137,9 +130,8 @@ async function generatePDF(cv: CVData): Promise<Buffer> {
 
 /** Professional Word document matching the template structure */
 async function generateDOCX(cv: CVData): Promise<Buffer> {
-  const children: (Paragraph | Table)[] = [];
+  const children: Paragraph[] = [];
 
-  // Name
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -156,7 +148,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     })
   );
 
-  // Title
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -173,7 +164,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     })
   );
 
-  // Contact line
   const contactParts = [cv.phone, cv.email, cv.address].filter(Boolean);
   if (contactParts.length) {
     children.push(
@@ -192,7 +182,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     );
   }
 
-  // Helper for section heading
   const sectionHeading = (text: string) =>
     new Paragraph({
       spacing: { before: 240, after: 120 },
@@ -210,7 +199,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
       ],
     });
 
-  // Profile
   if (cv.profile_text) {
     children.push(sectionHeading("Profile"));
     children.push(
@@ -228,7 +216,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     );
   }
 
-  // Skills
   if (cv.skills?.length) {
     children.push(sectionHeading("Skills"));
     children.push(
@@ -246,7 +233,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     );
   }
 
-  // Languages
   if (cv.languages?.length) {
     children.push(sectionHeading("Languages"));
     children.push(
@@ -266,7 +252,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     );
   }
 
-  // Work Experience
   if (cv.work_experience?.length) {
     children.push(sectionHeading("Work Experience"));
     for (const w of cv.work_experience) {
@@ -326,7 +311,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     }
   }
 
-  // Education
   if (cv.education?.length) {
     children.push(sectionHeading("Education"));
     for (const e of cv.education) {
@@ -375,7 +359,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     }
   }
 
-  // References
   if (cv.references_list?.length) {
     children.push(sectionHeading("References"));
     for (const r of cv.references_list) {
@@ -412,7 +395,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     }
   }
 
-  // Declaration
   if (cv.declaration) {
     children.push(sectionHeading("Declaration"));
     children.push(
@@ -432,19 +414,6 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
   }
 
   const doc = new Document({
-    styles: {
-      default: {
-        document: {
-          styles: [
-            {
-              id: "Normal",
-              name: "Normal",
-              run: { font: "Calibri", size: 20 },
-            },
-          ],
-        },
-      },
-    },
     sections: [
       {
         properties: {

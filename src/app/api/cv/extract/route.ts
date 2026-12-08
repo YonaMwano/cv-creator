@@ -28,8 +28,11 @@ export async function POST(req: NextRequest) {
 
     // --- PDF ---
     if (mime === "application/pdf" || name.endsWith(".pdf")) {
-      // Dynamic import to avoid build issues
-      const pdfParse = (await import("pdf-parse")).default;
+      const pdfParseModule = await import("pdf-parse");
+      // Support both CJS default export and ESM interop
+      const pdfParse =
+        (pdfParseModule as { default?: (buf: Buffer) => Promise<{ text: string }> }).default ||
+        (pdfParseModule as unknown as (buf: Buffer) => Promise<{ text: string }>);
       const pdfData = await pdfParse(buffer);
       const text = pdfData.text || "";
       if (!text.trim()) {
@@ -49,7 +52,10 @@ export async function POST(req: NextRequest) {
       const result = await mammoth.extractRawText({ buffer });
       const text = result.value || "";
       if (!text.trim()) {
-        return NextResponse.json({ error: "Could not extract text from Word document." }, { status: 400 });
+        return NextResponse.json(
+          { error: "Could not extract text from Word document." },
+          { status: 400 }
+        );
       }
       extracted = await extractCVFromText(text);
     }
@@ -100,7 +106,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Extraction failed: " + (error instanceof Error ? error.message : "Unknown error"),
+          "Extraction failed: " +
+          (error instanceof Error ? error.message : "Unknown error"),
       },
       { status: 500 }
     );
