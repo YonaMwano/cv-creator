@@ -106,13 +106,19 @@ export async function GET(req: NextRequest) {
 async function generatePDF(cv: CVData): Promise<Buffer> {
   const html = renderCVHTML(cv);
 
-  const chromiumMod = await import("@sparticuz/chromium");
-  const chromium = chromiumMod.default || chromiumMod;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const chromiumMod: any = await import("@sparticuz/chromium");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const chromium: any = chromiumMod.default || chromiumMod;
   const puppeteer = await import("puppeteer-core");
 
   // Disable GPU / graphics to avoid missing shared library errors on Vercel
-  if (typeof chromium.setGraphicsMode === "function") {
-    chromium.setGraphicsMode(false);
+  try {
+    if (typeof chromium.setGraphicsMode === "function") {
+      chromium.setGraphicsMode(false);
+    }
+  } catch {
+    // optional API — ignore if unavailable
   }
 
   const executablePath = await chromium.executablePath();
@@ -129,6 +135,7 @@ async function generatePDF(cv: CVData): Promise<Buffer> {
     headless: chromium.headless ?? true,
     ignoreHTTPSErrors: true,
   });
+
 
 
   try {
