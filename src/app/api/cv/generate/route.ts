@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { renderCVHTML } from "@/lib/template";
 import type { CVData } from "@/types/cv";
 import {
   Document,
@@ -11,6 +10,9 @@ import {
   AlignmentType,
   BorderStyle,
 } from "docx";
+import React from "react";
+import { renderToBuffer } from "@react-pdf/renderer";
+import { CVDocument } from "@/lib/pdf-document";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -76,7 +78,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // PDF
+    // PDF via @react-pdf/renderer — pure Node, no Chromium (works on Vercel)
     const pdfBuffer = await generatePDF(cv);
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
@@ -100,63 +102,13 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * Server-side PDF via @sparticuz/chromium + puppeteer-core.
- * Configured for Vercel serverless (avoids libnss3 / missing shared lib issues).
+ * Server-side PDF using @react-pdf/renderer.
+ * No browser / Chromium — avoids libnss3 and all shared-library issues on Vercel.
  */
 async function generatePDF(cv: CVData): Promise<Buffer> {
-  const html = renderCVHTML(cv);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chromiumMod: any = await import("@sparticuz/chromium");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chromium: any = chromiumMod.default || chromiumMod;
-  const puppeteer = await import("puppeteer-core");
-
-  // Disable GPU / graphics to avoid missing shared library errors on Vercel
-  try {
-    if (typeof chromium.setGraphicsMode === "function") {
-      chromium.setGraphicsMode(false);
-    }
-  } catch {
-    // optional API — ignore if unavailable
-  }
-
-  const executablePath = await chromium.executablePath();
-
-  const browser = await puppeteer.default.launch({
-    args: chromium.args,
-    defaultViewport: chromium.defaultViewport || {
-      width: 794,
-      height: 1123,
-      deviceScaleFactor: 1,
-    },
-    executablePath,
-    // Use chromium.headless (often "shell") — required on Vercel to avoid libnss3 / shared-lib failures
-    headless: chromium.headless ?? true,
-  });
-
-
-
-  try {
-    const page = await browser.newPage();
-    // Prefer load over networkidle0 so we don't hang on data: images / fonts
-    await page.setContent(html, {
-      waitUntil: "load",
-      timeout: 25000,
-    });
-    // Small settle time for layout / base64 images
-    await new Promise((r) => setTimeout(r, 400));
-
-    const pdf = await page.pdf({
-      format: "A4",
-      printBackground: true,
-      margin: { top: "0", right: "0", bottom: "0", left: "0" },
-      preferCSSPageSize: true,
-    });
-    return Buffer.from(pdf);
-  } finally {
-    await browser.close().catch(() => undefined);
-  }
+  const element = React.createElement(CVDocument, { data: cv });
+  const buffer = await renderToBuffer(element as React.ReactElement);
+  return Buffer.from(buffer);
 }
 
 /** Professional Word document */
@@ -173,7 +125,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
           bold: true,
           size: 36,
           font: "Calibri",
-          color: "1A2744",
+          color: "1B2838",
         }),
       ],
     })
@@ -217,7 +169,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     new Paragraph({
       spacing: { before: 240, after: 120 },
       border: {
-        bottom: { style: BorderStyle.SINGLE, size: 12, color: "1A2744" },
+        bottom: { style: BorderStyle.SINGLE, size: 12, color: "1B2838" },
       },
       children: [
         new TextRun({
@@ -225,7 +177,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
           bold: true,
           size: 22,
           font: "Calibri",
-          color: "1A2744",
+          color: "1B2838",
         }),
       ],
     });
@@ -271,7 +223,9 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
         spacing: { after: 120 },
         children: [
           new TextRun({
-            text: cv.languages.map((l) => `${l.name} (${l.level})`).join("  •  "),
+            text: cv.languages
+              .map((l) => `${l.name} (${l.level})`)
+              .join("  •  "),
             size: 20,
             font: "Calibri",
             color: "2D3748",
@@ -293,7 +247,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 22,
               font: "Calibri",
-              color: "1A2744",
+              color: "1B2838",
             }),
             new TextRun({
               text: w.year ? `    ${w.year}` : "",
@@ -352,7 +306,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 20,
               font: "Calibri",
-              color: "1A2744",
+              color: "1B2838",
             }),
           ],
         })
@@ -400,7 +354,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
               bold: true,
               size: 20,
               font: "Calibri",
-              color: "1A2744",
+              color: "1B2838",
             }),
           ],
         })

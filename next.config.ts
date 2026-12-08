@@ -10,11 +10,9 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "**" },
     ],
   },
-  // Critical for Vercel: do not bundle these native packages
   serverExternalPackages: [
-    "@sparticuz/chromium",
-    "puppeteer-core",
     "pdf-parse",
+    "@react-pdf/renderer",
   ],
 };
 
