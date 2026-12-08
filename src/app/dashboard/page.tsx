@@ -54,8 +54,8 @@ export default async function DashboardPage() {
                 <p className="mt-4 text-xs text-brand-400">Updated {formatDate(cv.updated_at)}</p>
                 <div className="mt-4 flex gap-2">
                   <Link href={`/create-cv?id=${cv.id}`} className="btn-secondary flex-1 text-center text-xs py-2">Edit</Link>
-                  <a href={`/api/cv/generate?id=${cv.id}&format=pdf`} className="btn-primary flex-1 text-center text-xs py-2">PDF</a>
-                  <a href={`/api/cv/generate?id=${cv.id}&format=docx`} className="btn-secondary flex-1 text-center text-xs py-2">Word</a>
+                  <a href={`/api/cv/generate?id=${cv.id}&format=pdf`} download className="btn-primary flex-1 text-center text-xs py-2">PDF</a>
+                  <a href={`/api/cv/generate?id=${cv.id}&format=docx`} download className="btn-secondary flex-1 text-center text-xs py-2">Word</a>
                 </div>
               </div>
             ))}

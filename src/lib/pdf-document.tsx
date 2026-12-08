@@ -6,109 +6,85 @@ import {
   Text,
   Image,
   StyleSheet,
-  Font,
 } from "@react-pdf/renderer";
 import type { CVData } from "@/types/cv";
 
-/**
- * Pixel-accurate CV matching the reference design:
- * - Dark navy header banner
- * - Circular photo overlapping header (left)
- * - Left column: Contact, Skills, Languages, Reference
- * - Right column: Profile, Work Experience, Education, Declaration
- * - Vertical timeline with circular icons
- */
-
 const NAVY = "#1B2838";
-const NAVY_SOFT = "#2C3E50";
 const TEXT = "#2D3748";
 const MUTED = "#4A5568";
 const LINE = "#CBD5E0";
-const ACCENT = "#1B2838";
+const SOFT = "#EDF2F7";
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   page: {
-    flexDirection: "column",
     backgroundColor: "#FFFFFF",
     fontFamily: "Helvetica",
     fontSize: 10,
     color: TEXT,
   },
-  /* ---- HEADER ---- */
   header: {
     backgroundColor: NAVY,
-    height: 88,
+    height: 90,
     width: "100%",
-    position: "relative",
   },
-  headerTextWrap: {
-    position: "absolute",
-    left: 150,
-    top: 22,
-    right: 24,
+  headerInner: {
+    marginLeft: 148,
+    marginTop: 24,
+    marginRight: 24,
   },
-  headerName: {
-    fontSize: 22,
+  name: {
+    fontSize: 20,
     fontFamily: "Helvetica-Bold",
     color: "#FFFFFF",
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
     textTransform: "uppercase",
   },
-  headerTitle: {
-    fontSize: 11,
+  title: {
+    fontSize: 10,
     color: "#A0AEC0",
     marginTop: 6,
-    letterSpacing: 2,
+    letterSpacing: 1.8,
     textTransform: "uppercase",
   },
-  /* ---- PHOTO ---- */
-  photoWrap: {
+  body: {
+    flexDirection: "row",
+    flexGrow: 1,
+  },
+  left: {
+    width: "33%",
+    paddingTop: 56,
+    paddingLeft: 20,
+    paddingRight: 12,
+    paddingBottom: 20,
+    borderRightWidth: 1,
+    borderRightColor: SOFT,
+  },
+  right: {
+    width: "67%",
+    paddingTop: 18,
+    paddingLeft: 14,
+    paddingRight: 22,
+    paddingBottom: 20,
+  },
+  photoBox: {
     position: "absolute",
     left: 22,
-    top: 28,
-    width: 110,
-    height: 110,
-    borderRadius: 55,
+    top: 30,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
     borderWidth: 4,
     borderColor: "#FFFFFF",
     overflow: "hidden",
     backgroundColor: "#E2E8F0",
   },
   photo: {
-    width: 110,
-    height: 110,
+    width: 108,
+    height: 108,
     objectFit: "cover",
   },
-  photoPlaceholder: {
-    width: 110,
-    height: 110,
-    backgroundColor: "#CBD5E0",
-  },
-  /* ---- BODY ---- */
-  body: {
-    flexDirection: "row",
-    flex: 1,
-    marginTop: 0,
-  },
-  leftCol: {
-    width: "32%",
-    paddingTop: 58,
-    paddingLeft: 22,
-    paddingRight: 14,
-    paddingBottom: 24,
-    borderRightWidth: 1,
-    borderRightColor: "#EDF2F7",
-  },
-  rightCol: {
-    width: "68%",
-    paddingTop: 20,
-    paddingLeft: 20,
-    paddingRight: 24,
-    paddingBottom: 24,
-  },
-  /* ---- LEFT SECTIONS ---- */
-  leftHeading: {
-    fontSize: 11,
+  leftH: {
+    fontSize: 10,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     letterSpacing: 1.2,
@@ -118,81 +94,48 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: NAVY,
   },
-  leftSection: {
-    marginBottom: 16,
-  },
-  contactRow: {
-    flexDirection: "row",
-    marginBottom: 5,
-    alignItems: "flex-start",
-  },
-  contactIcon: {
-    width: 12,
-    fontSize: 9,
-    color: NAVY,
-    marginRight: 6,
-  },
-  contactText: {
-    fontSize: 9,
-    color: TEXT,
-    flex: 1,
-    lineHeight: 1.35,
-  },
-  skillItem: {
-    fontSize: 9,
+  leftBlock: { marginBottom: 14 },
+  contactLine: {
+    fontSize: 8.5,
     color: TEXT,
     marginBottom: 4,
-    paddingLeft: 2,
+    lineHeight: 1.35,
+  },
+  bullet: {
+    fontSize: 8.5,
+    color: TEXT,
+    marginBottom: 3,
     lineHeight: 1.35,
   },
   refName: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     marginBottom: 2,
   },
-  refLine: {
-    fontSize: 8.5,
-    color: MUTED,
-    marginBottom: 1,
-  },
-  /* ---- RIGHT SECTIONS / TIMELINE ---- */
-  rightSection: {
-    marginBottom: 14,
-    flexDirection: "row",
-  },
-  timelineCol: {
-    width: 28,
-    alignItems: "center",
-  },
-  timelineIcon: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+  refMeta: { fontSize: 8, color: MUTED, marginBottom: 1 },
+  row: { flexDirection: "row", marginBottom: 12 },
+  timeline: { width: 26, alignItems: "center" },
+  icon: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: NAVY,
     justifyContent: "center",
     alignItems: "center",
   },
-  timelineIconText: {
-    color: "#FFFFFF",
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-  },
-  timelineLine: {
+  iconTxt: { color: "#FFFFFF", fontSize: 7, fontFamily: "Helvetica-Bold" },
+  line: {
     width: 1.5,
     flexGrow: 1,
     backgroundColor: LINE,
-    marginTop: 2,
+    marginTop: 3,
     marginBottom: 2,
-    minHeight: 12,
+    minHeight: 10,
   },
-  rightContent: {
-    flex: 1,
-    paddingLeft: 8,
-    paddingBottom: 4,
-  },
-  rightHeading: {
-    fontSize: 11,
+  content: { flex: 1, paddingLeft: 8 },
+  rightH: {
+    fontSize: 10,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     letterSpacing: 1.2,
@@ -202,241 +145,230 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: NAVY,
   },
-  profileText: {
-    fontSize: 9.5,
+  profile: {
+    fontSize: 9,
     color: TEXT,
     lineHeight: 1.5,
     textAlign: "justify",
   },
-  jobHeader: {
+  jobHead: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
     marginBottom: 2,
   },
-  jobCompany: {
-    fontSize: 10.5,
+  company: {
+    fontSize: 10,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     flex: 1,
-    paddingRight: 8,
+    paddingRight: 6,
   },
-  jobYear: {
-    fontSize: 9,
-    color: MUTED,
-    fontFamily: "Helvetica-Bold",
-  },
-  jobRole: {
-    fontSize: 9.5,
-    color: TEXT,
-    marginBottom: 3,
-  },
-  bullet: {
-    fontSize: 9,
+  year: { fontSize: 8.5, color: MUTED, fontFamily: "Helvetica-Bold" },
+  role: { fontSize: 9, color: TEXT, marginBottom: 3 },
+  jobBullet: {
+    fontSize: 8.5,
     color: TEXT,
     marginBottom: 2,
-    paddingLeft: 4,
+    paddingLeft: 2,
     lineHeight: 1.35,
   },
-  eduDegree: {
-    fontSize: 10.5,
-    fontFamily: "Helvetica-Bold",
-    color: NAVY,
-    flex: 1,
-    paddingRight: 8,
-  },
-  eduInst: {
-    fontSize: 9.5,
-    color: TEXT,
-    marginBottom: 2,
-  },
-  declarationText: {
-    fontSize: 9,
+  jobBlock: { marginBottom: 9 },
+  declaration: {
+    fontSize: 8.5,
     color: TEXT,
     fontStyle: "italic",
     lineHeight: 1.45,
   },
-  jobBlock: {
-    marginBottom: 10,
-  },
-  eduBlock: {
-    marginBottom: 10,
-  },
 });
 
-function TimelineSection({
-  icon,
-  title,
-  children,
-  isLast = false,
-}: {
-  icon: string;
-  title: string;
-  children: React.ReactNode;
-  isLast?: boolean;
-}) {
-  return (
-    <View style={styles.rightSection} wrap={false}>
-      <View style={styles.timelineCol}>
-        <View style={styles.timelineIcon}>
-          <Text style={styles.timelineIconText}>{icon}</Text>
-        </View>
-        {!isLast && <View style={styles.timelineLine} />}
-      </View>
-      <View style={styles.rightContent}>
-        <Text style={styles.rightHeading}>{title}</Text>
-        {children}
-      </View>
-    </View>
-  );
+function parseList(val: unknown): string[] {
+  if (Array.isArray(val)) return val.map(String).filter(Boolean);
+  if (typeof val === "string") {
+    try {
+      const j = JSON.parse(val);
+      if (Array.isArray(j)) return j.map(String).filter(Boolean);
+    } catch {
+      return val.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
+function parseObjArray<T>(val: unknown): T[] {
+  if (Array.isArray(val)) return val as T[];
+  if (typeof val === "string") {
+    try {
+      const j = JSON.parse(val);
+      if (Array.isArray(j)) return j as T[];
+    } catch {
+      return [];
+    }
+  }
+  return [];
 }
 
 export function CVDocument({ data }: { data: CVData }) {
-  const skills = data.skills || [];
-  const languages = data.languages || [];
-  const work = data.work_experience || [];
-  const education = data.education || [];
-  const refs = data.references_list || [];
-  const hasPhoto =
+  const skills = parseList(data.skills);
+  const languages = parseObjArray<{ name: string; level: string }>(data.languages);
+  const work = parseObjArray<{
+    company: string;
+    role: string;
+    year: string;
+    bullets: string[];
+  }>(data.work_experience);
+  const education = parseObjArray<{
+    degree: string;
+    institution: string;
+    years: string;
+  }>(data.education);
+  const refs = parseObjArray<{
+    name: string;
+    title: string;
+    phone: string;
+    email: string;
+  }>(data.references_list);
+
+  const photo =
     data.photo_url &&
-    (data.photo_url.startsWith("data:") || data.photo_url.startsWith("http"));
+    typeof data.photo_url === "string" &&
+    (data.photo_url.startsWith("data:image") ||
+      data.photo_url.startsWith("http://") ||
+      data.photo_url.startsWith("https://"))
+      ? data.photo_url
+      : null;
 
   return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        {/* Header banner */}
-        <View style={styles.header}>
-          <View style={styles.headerTextWrap}>
-            <Text style={styles.headerName}>
-              {(data.full_name || "YOUR NAME").toUpperCase()}
-            </Text>
-            <Text style={styles.headerTitle}>
-              {(data.title || "PROFESSIONAL").toUpperCase()}
-            </Text>
+    <Document title={(data.full_name || "CV") + " Resume"} author="AI CV Creator">
+      <Page size="A4" style={s.page}>
+        <View style={s.header}>
+          <View style={s.headerInner}>
+            <Text style={s.name}>{(data.full_name || "YOUR NAME").toUpperCase()}</Text>
+            <Text style={s.title}>{(data.title || "PROFESSIONAL").toUpperCase()}</Text>
           </View>
         </View>
 
-        {/* Circular photo overlapping header */}
-        <View style={styles.photoWrap}>
-          {hasPhoto ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <Image src={data.photo_url!} style={styles.photo} />
+        <View style={s.photoBox}>
+          {photo ? (
+            <Image src={photo} style={s.photo} />
           ) : (
-            <View style={styles.photoPlaceholder} />
+            <View style={{ width: 108, height: 108, backgroundColor: "#CBD5E0" }} />
           )}
         </View>
 
-        {/* Two-column body */}
-        <View style={styles.body}>
-          {/* LEFT */}
-          <View style={styles.leftCol}>
-            <View style={styles.leftSection}>
-              <Text style={styles.leftHeading}>Contact</Text>
-              {data.phone ? (
-                <View style={styles.contactRow}>
-                  <Text style={styles.contactIcon}>T</Text>
-                  <Text style={styles.contactText}>{data.phone}</Text>
-                </View>
-              ) : null}
-              {data.email ? (
-                <View style={styles.contactRow}>
-                  <Text style={styles.contactIcon}>E</Text>
-                  <Text style={styles.contactText}>{data.email}</Text>
-                </View>
-              ) : null}
-              {data.address ? (
-                <View style={styles.contactRow}>
-                  <Text style={styles.contactIcon}>A</Text>
-                  <Text style={styles.contactText}>{data.address}</Text>
-                </View>
-              ) : null}
+        <View style={s.body}>
+          <View style={s.left}>
+            <View style={s.leftBlock}>
+              <Text style={s.leftH}>Contact</Text>
+              {data.phone ? <Text style={s.contactLine}>{data.phone}</Text> : null}
+              {data.email ? <Text style={s.contactLine}>{data.email}</Text> : null}
+              {data.address ? <Text style={s.contactLine}>{data.address}</Text> : null}
             </View>
 
-            <View style={styles.leftSection}>
-              <Text style={styles.leftHeading}>Skills</Text>
-              {skills.map((s, i) => (
-                <Text key={i} style={styles.skillItem}>
-                  •  {s}
-                </Text>
-              ))}
+            <View style={s.leftBlock}>
+              <Text style={s.leftH}>Skills</Text>
+              {skills.length === 0 ? (
+                <Text style={s.bullet}>-</Text>
+              ) : (
+                skills.map((sk, i) => (
+                  <Text key={i} style={s.bullet}>{"•  " + sk}</Text>
+                ))
+              )}
             </View>
 
-            <View style={styles.leftSection}>
-              <Text style={styles.leftHeading}>Languages</Text>
-              {languages.map((l, i) => (
-                <Text key={i} style={styles.skillItem}>
-                  •  {l.name} ({l.level})
-                </Text>
-              ))}
+            <View style={s.leftBlock}>
+              <Text style={s.leftH}>Languages</Text>
+              {languages.length === 0 ? (
+                <Text style={s.bullet}>-</Text>
+              ) : (
+                languages.map((l, i) => (
+                  <Text key={i} style={s.bullet}>
+                    {"•  " + l.name + (l.level ? " (" + l.level + ")" : "")}
+                  </Text>
+                ))
+              )}
             </View>
 
-            <View style={styles.leftSection}>
-              <Text style={styles.leftHeading}>Reference</Text>
+            <View style={s.leftBlock}>
+              <Text style={s.leftH}>Reference</Text>
               {refs.length === 0 ? (
-                <Text style={styles.refLine}>Available upon request</Text>
+                <Text style={s.refMeta}>Available upon request</Text>
               ) : (
                 refs.map((r, i) => (
-                  <View key={i} style={{ marginBottom: 8 }}>
-                    <Text style={styles.refName}>{r.name}</Text>
-                    {r.title ? (
-                      <Text style={styles.refLine}>{r.title}</Text>
-                    ) : null}
-                    {r.phone ? (
-                      <Text style={styles.refLine}>Phone: {r.phone}</Text>
-                    ) : null}
-                    {r.email ? (
-                      <Text style={styles.refLine}>Email: {r.email}</Text>
-                    ) : null}
+                  <View key={i} style={{ marginBottom: 7 }}>
+                    <Text style={s.refName}>{r.name}</Text>
+                    {r.title ? <Text style={s.refMeta}>{r.title}</Text> : null}
+                    {r.phone ? <Text style={s.refMeta}>{"Phone: " + r.phone}</Text> : null}
+                    {r.email ? <Text style={s.refMeta}>{"Email: " + r.email}</Text> : null}
                   </View>
                 ))
               )}
             </View>
           </View>
 
-          {/* RIGHT with timeline */}
-          <View style={styles.rightCol}>
-            <TimelineSection icon="P" title="Profile">
-              <Text style={styles.profileText}>
-                {data.profile_text || ""}
-              </Text>
-            </TimelineSection>
+          <View style={s.right}>
+            <View style={s.row} wrap={false}>
+              <View style={s.timeline}>
+                <View style={s.icon}><Text style={s.iconTxt}>P</Text></View>
+                <View style={s.line} />
+              </View>
+              <View style={s.content}>
+                <Text style={s.rightH}>Profile</Text>
+                <Text style={s.profile}>{data.profile_text || ""}</Text>
+              </View>
+            </View>
 
-            <TimelineSection icon="W" title="Work Experience">
-              {work.map((w, i) => (
-                <View key={i} style={styles.jobBlock}>
-                  <View style={styles.jobHeader}>
-                    <Text style={styles.jobCompany}>{w.company}</Text>
-                    <Text style={styles.jobYear}>{w.year}</Text>
+            <View style={s.row}>
+              <View style={s.timeline}>
+                <View style={s.icon}><Text style={s.iconTxt}>W</Text></View>
+                <View style={s.line} />
+              </View>
+              <View style={s.content}>
+                <Text style={s.rightH}>Work Experience</Text>
+                {work.map((w, i) => (
+                  <View key={i} style={s.jobBlock} wrap={false}>
+                    <View style={s.jobHead}>
+                      <Text style={s.company}>{w.company || ""}</Text>
+                      <Text style={s.year}>{w.year || ""}</Text>
+                    </View>
+                    {w.role ? <Text style={s.role}>{w.role}</Text> : null}
+                    {(Array.isArray(w.bullets) ? w.bullets : [])
+                      .filter(Boolean)
+                      .map((b, j) => (
+                        <Text key={j} style={s.jobBullet}>{"•  " + b}</Text>
+                      ))}
                   </View>
-                  {w.role ? (
-                    <Text style={styles.jobRole}>{w.role}</Text>
-                  ) : null}
-                  {(w.bullets || []).filter(Boolean).map((b, j) => (
-                    <Text key={j} style={styles.bullet}>
-                      •  {b}
-                    </Text>
-                  ))}
-                </View>
-              ))}
-            </TimelineSection>
+                ))}
+              </View>
+            </View>
 
-            <TimelineSection icon="E" title="Education">
-              {education.map((e, i) => (
-                <View key={i} style={styles.eduBlock}>
-                  <View style={styles.jobHeader}>
-                    <Text style={styles.eduDegree}>{e.degree}</Text>
-                    <Text style={styles.jobYear}>{e.years}</Text>
+            <View style={s.row}>
+              <View style={s.timeline}>
+                <View style={s.icon}><Text style={s.iconTxt}>E</Text></View>
+                <View style={s.line} />
+              </View>
+              <View style={s.content}>
+                <Text style={s.rightH}>Education</Text>
+                {education.map((e, i) => (
+                  <View key={i} style={s.jobBlock} wrap={false}>
+                    <View style={s.jobHead}>
+                      <Text style={s.company}>{e.degree || ""}</Text>
+                      <Text style={s.year}>{e.years || ""}</Text>
+                    </View>
+                    <Text style={s.role}>{e.institution || ""}</Text>
                   </View>
-                  <Text style={styles.eduInst}>{e.institution}</Text>
-                </View>
-              ))}
-            </TimelineSection>
+                ))}
+              </View>
+            </View>
 
-            <TimelineSection icon="D" title="Declaration" isLast>
-              <Text style={styles.declarationText}>
-                {data.declaration || ""}
-              </Text>
-            </TimelineSection>
+            <View style={s.row} wrap={false}>
+              <View style={s.timeline}>
+                <View style={s.icon}><Text style={s.iconTxt}>D</Text></View>
+              </View>
+              <View style={s.content}>
+                <Text style={s.rightH}>Declaration</Text>
+                <Text style={s.declaration}>{data.declaration || ""}</Text>
+              </View>
+            </View>
           </View>
         </View>
       </Page>

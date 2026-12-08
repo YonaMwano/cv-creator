@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { CVData } from "@/types/cv";
+import { mapRowToCV } from "@/lib/cv-mapper";
 import {
   Document,
   Packer,
@@ -17,26 +18,6 @@ import { CVDocument } from "@/lib/pdf-document";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
-
-function mapRow(row: Record<string, unknown>): CVData {
-  return {
-    id: row.id as string,
-    full_name: (row.full_name as string) || "",
-    title: (row.title as string) || "SOFTWARE ENGINEER",
-    profile_text: (row.profile_text as string) || "",
-    phone: (row.phone as string) || "",
-    email: (row.email as string) || "",
-    address: (row.address as string) || "",
-    photo_url: (row.photo_url as string) || null,
-    skills: (row.skills as string[]) || [],
-    languages: (row.languages as CVData["languages"]) || [],
-    work_experience: (row.work_experience as CVData["work_experience"]) || [],
-    education: (row.education as CVData["education"]) || [],
-    references_list: (row.references_list as CVData["references_list"]) || [],
-    declaration: (row.declaration as string) || "",
-    status: row.status as string,
-  };
-}
 
 export async function GET(req: NextRequest) {
   try {
@@ -61,7 +42,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "CV not found" }, { status: 404 });
     }
 
-    const cv = mapRow(result.rows[0]);
+    // Works for new + already-created CVs (parses JSONB strings safely)
+    const cv = mapRowToCV(result.rows[0] as Record<string, unknown>);
     const safeName =
       (cv.full_name || "CV").replace(/[^a-zA-Z0-9_\- ]/g, "").trim() || "CV";
 
@@ -78,7 +60,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // PDF via @react-pdf/renderer — pure Node, no Chromium (works on Vercel)
+    // Default: professional double-column PDF
     const pdfBuffer = await generatePDF(cv);
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
@@ -102,18 +84,16 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * Server-side PDF using @react-pdf/renderer.
- * No browser / Chromium — avoids libnss3 and all shared-library issues on Vercel.
+ * Double-column professional PDF via @react-pdf/renderer (pure Node — no Chromium).
+ * Applies the same template to every CV, including ones created earlier.
  */
 async function generatePDF(cv: CVData): Promise<Buffer> {
-  // Cast needed: @react-pdf/renderer types expect DocumentProps specifically
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const element = React.createElement(CVDocument, { data: cv }) as any;
-  const buffer = await renderToBuffer(element);
+  const doc = React.createElement(CVDocument, { data: cv }) as any;
+  const buffer = await renderToBuffer(doc);
   return Buffer.from(buffer);
 }
 
-/** Professional Word document */
 async function generateDOCX(cv: CVData): Promise<Buffer> {
   const children: Paragraph[] = [];
 
@@ -277,7 +257,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
         );
       }
       for (const b of w.bullets || []) {
-        if (!b.trim()) continue;
+        if (!b?.trim()) continue;
         children.push(
           new Paragraph({
             spacing: { after: 30 },
@@ -402,9 +382,7 @@ async function generateDOCX(cv: CVData): Promise<Buffer> {
     sections: [
       {
         properties: {
-          page: {
-            margin: { top: 720, right: 720, bottom: 720, left: 720 },
-          },
+          page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } },
         },
         children,
       },

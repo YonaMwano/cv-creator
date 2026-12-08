@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { polishCVWithAI } from "@/lib/groq";
 import type { CVData } from "@/types/cv";
+import { mapRowToCV } from "@/lib/cv-mapper";
 
 export async function POST(req: NextRequest) {
   try {
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
       if (result.rows.length === 0) {
         return NextResponse.json({ error: "CV not found" }, { status: 404 });
       }
-      return NextResponse.json({ success: true, cv: mapRow(result.rows[0]) });
+      return NextResponse.json({ success: true, cv: mapRowToCV(result.rows[0] as Record<string, unknown>) });
     }
 
     // Insert new
@@ -113,7 +114,7 @@ export async function POST(req: NextRequest) {
       ]
     );
 
-    return NextResponse.json({ success: true, cv: mapRow(result.rows[0]) });
+    return NextResponse.json({ success: true, cv: mapRowToCV(result.rows[0] as Record<string, unknown>) });
   } catch (error) {
     console.error("CV create error:", error);
     return NextResponse.json(
@@ -123,24 +124,3 @@ export async function POST(req: NextRequest) {
   }
 }
 
-function mapRow(row: Record<string, unknown>): CVData {
-  return {
-    id: row.id as string,
-    full_name: row.full_name as string,
-    title: row.title as string,
-    profile_text: row.profile_text as string,
-    phone: row.phone as string,
-    email: row.email as string,
-    address: row.address as string,
-    photo_url: row.photo_url as string | null,
-    skills: (row.skills as string[]) || [],
-    languages: (row.languages as CVData["languages"]) || [],
-    work_experience: (row.work_experience as CVData["work_experience"]) || [],
-    education: (row.education as CVData["education"]) || [],
-    references_list: (row.references_list as CVData["references_list"]) || [],
-    declaration: row.declaration as string,
-    status: row.status as string,
-    created_at: row.created_at as string,
-    updated_at: row.updated_at as string,
-  };
-}
