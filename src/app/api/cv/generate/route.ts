@@ -133,7 +133,6 @@ async function generatePDF(cv: CVData): Promise<Buffer> {
     executablePath,
     // Use chromium.headless (often "shell") — required on Vercel to avoid libnss3 / shared-lib failures
     headless: chromium.headless ?? true,
-    ignoreHTTPSErrors: true,
   });
 
 
